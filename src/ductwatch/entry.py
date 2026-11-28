@@ -9,6 +9,7 @@ from flask.views import MethodView
 from werkzeug.exceptions import BadRequest, UnsupportedMediaType, RequestEntityTooLarge
 
 from .pipeline import DISPLAY, MODULES, execute, open_fixture, preview
+from .dual_pipeline import execute_dual
 
 app=Flask(__name__,static_folder='web/static',template_folder='web/templates')
 app.config['MAX_CONTENT_LENGTH']=1500000
@@ -24,12 +25,20 @@ def limits(capacity=12,strategy='balanced'):
 def public_plan(payload):
     if not isinstance(payload,dict):
         raise ValueError('须为 JSON 对象')
-    legal={'records','as_of','capacity','strategy'} if 'records' in payload else {'capacity','strategy'}
+    legal={'records','as_of','capacity','strategy','dual_readings'} if 'records' in payload else {'capacity','strategy','dual_readings'}
     if payload.keys()-legal:
         raise ValueError('单据字段未登记')
     options=limits(payload.get('capacity',12),payload.get('strategy','balanced'))
+    dual = payload.get('dual_readings', False)
+    if type(dual) is not bool:
+        raise ValueError('双抄表开关须为布尔值')
     if 'records' not in payload:
+        if dual:
+            fixture = open_fixture()
+            return execute_dual(fixture['records'],options.capacity,options.strategy,as_of=fixture['as_of'])
         return preview(options.capacity,options.strategy)
+    if dual:
+        return execute_dual(payload['records'],options.capacity,options.strategy,as_of=payload.get('as_of',96))
     return execute(payload['records'],options.capacity,options.strategy,as_of=payload.get('as_of',96))
 
 
@@ -79,6 +88,8 @@ app.add_url_rule('/api/ductwatch/run',view_func=handler,methods=['POST'])
 
 def cli_evaluate(options):
     request_data={'capacity':options.capacity,'strategy':options.strategy}
+    if options.dual:
+        request_data['dual_readings']=True
     if options.input:
         request_data.update(open_fixture(options.input))
     return dumps(public_plan(request_data),ensure_ascii=False,indent=2,allow_nan=False)+'\n'
@@ -92,6 +103,7 @@ def main():
     parser.add_argument('--strategy',default='balanced')
     parser.add_argument('--input',type=Path)
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--dual',action='store_true',help='启用同单同版双抄表并行复标链路')
     options=parser.parse_args()
     if options.command=='serve':
         from waitress import serve

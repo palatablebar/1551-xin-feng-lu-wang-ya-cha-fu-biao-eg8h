@@ -12,8 +12,11 @@ docker compose up -d --build
 
 ```sh
 docker compose exec -T app python -m ductwatch.entry evaluate --capacity 8 --strategy focus
+docker compose exec -T app python -m ductwatch.entry evaluate --dual --input sample_data/duct_checklists_dual.json
 docker compose exec -T app pytest -q
 docker compose down --remove-orphans
 ```
+
+同单同版收到两份抄表时，以 `dual_readings: true`（或 `--dual`）启用双抄表链路：历史冲突单不参训，当班两份实测并行预测，任一暂停即停、资格或工位分歧转人工、两套都排上才派，凭证保留两份依据。
 
 [字段和时间窗](docs/SPEC.md) · [模块与回归表](docs/DEPTH.md) · [HTTP 与自备数据](docs/RUNBOOK.md)

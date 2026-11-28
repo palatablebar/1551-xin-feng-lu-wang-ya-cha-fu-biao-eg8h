@@ -16,6 +16,8 @@ AI/ML · 传统ML · 中型
 | M6 | 机房分组 | 差异定位和外推审查 | `src/ductwatch/building_cohorts/service.py` | `tests/test_building_cohorts.py` |
 | M7 | 过滤复标 | 硬规则与额度分配 | `src/ductwatch/filter_inspection/service.py` | `tests/test_filter_inspection.py` |
 | M8 | 设备核销 | 单据及额度证据 | `src/ductwatch/hvac_reconciliation/service.py` | `tests/test_hvac_reconciliation.py` |
+| M9 | 双抄表入站 | 历史冲突隔离与当班双场景保留 | `src/ductwatch/dual_readings/intake.py` | `tests/test_dual_readings.py` |
+| M10 | 双场景复标 | 并行推断、交集派单与双依据凭证 | `src/ductwatch/dual_readings/service.py`、`audit.py` | `tests/test_dual_readings.py`、`tests/test_dual_workbench.py` |
 
 ## 深度登记
 
@@ -30,3 +32,6 @@ AI/ML · 传统ML · 中型
 | TRAP-44 | 校准样本不足 | 分派前转人工判读并保留原因 | `src/ductwatch/fan_replay/service.py` | `tests/test_fan_replay.py::test_empty_calibration_requires_review` |
 | TRAP-53 | 单条推断与混批 | 复用冻结参数，各条估计完全一致 | `src/ductwatch/flow_subspace/service.py` | `tests/test_flow_subspace.py::test_input_batch_invariance` |
 | TRAP-54 | 特征版本与模型不配对 | 拒绝继续推断并要求重拟合 | `src/ductwatch/flow_subspace/service.py` | `tests/test_flow_subspace.py::test_mismatched_model_input_version_fails` |
+| TRAP-61 | 当班同版双实测 | 两份并行保留，区别于历史窗 TRAP-14 的整单隔离 | `src/ductwatch/dual_readings/intake.py` | `tests/test_dual_readings.py::test_live_dual_readings_are_both_retained` |
+| TRAP-62 | 双场景资格或工位需求分歧 | 任一暂停即停，其余分歧转人工 `SCENARIO_DIVERGED` | `src/ductwatch/dual_readings/service.py` | `tests/test_dual_readings.py::test_either_reading_triggering_pause_halts_order` |
+| TRAP-63 | 工位紧张时双场景派单 | 两套读数都排上才派，落账按交集，换序指纹不变 | `src/ductwatch/dual_readings/service.py`、`audit.py` | `tests/test_dual_readings.py::test_recomputation_with_permuted_input_is_stable` |

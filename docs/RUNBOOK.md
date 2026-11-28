@@ -16,3 +16,14 @@ docker compose exec -T app python -m ductwatch.entry evaluate --input sample_dat
 ```
 
 在网页筛选单号、作业区或原因，点击结果中的单号查看完整字段与处置证据。下载 JSON 可检视结果、对照原始资料摘要和模型特征版本。
+
+## 同单同版双抄表
+
+收到同一单号同一版次的两份抄表时，在 `POST /api/ductwatch/run` 请求体加 `"dual_readings": true`（CLI 用 `--dual`）。历史窗换算后仍冲突的单据照旧隔离、不参训；当班窗的两份实测并行预测，任一触发暂停即停，资格或工位需求不一致转人工，工位紧张时仅两套读数都排上的单才派，其余候补。复标凭证的 `dual_vouchers` 为每份实测保留一行依据。
+
+```sh
+docker compose exec -T app python -m ductwatch.entry evaluate --dual \
+  --input sample_data/duct_checklists_dual.json --capacity 10
+```
+
+双链路与标准链路共用同一冻结特征版本（响应中的 `feature_stamp` 一致），但凭证、处置与工位余额独立核算。换序重算应得到相同的 `run_id`。

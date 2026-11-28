@@ -73,6 +73,19 @@ function showTables(target, records, options={}) {
     for (const group of groups.values()) target.append(rowsTable(group,Object.keys(group[0]),options));
 }
 
+function renderDualBasis(card, row) {
+    if (!row.dual || !row.basis?.length) return;
+    card.append(node('h3',`双抄表依据（${row.basis_count} 份实测）`,'inner-heading'));
+    const lines = row.basis.map(basis => ({
+        '依据': basis['依据'], '版次': basis['版次'], '处置': basis['处置'],
+        '原因码': basis['原因码'], '工位需求': basis['工位需求'],
+        '估计': basis['估计'], '命中规则': basis['命中规则'],
+        '外推判读': basis['外推判读'] ? '是' : '—',
+        '滤网压差': basis['量测'].pressure_pa, '供风量': basis['量测'].flow_cmh,
+    }));
+    showTables(card, lines);
+}
+
 function renderMeasurements(card, row) {
     const labels = ledger.measures;
     const snapshot = node('dl',undefined,'record-fields');
@@ -96,6 +109,7 @@ function renderMeasurements(card, row) {
         const scenarios = row.alternatives.map(move => ({...move,'变更项':labels[move['变更项']][0],'超训练域':move['超训练域'] ? '需复核' : '—'}));
         showTables(card,scenarios);
     }
+    renderDualBasis(card,row);
 }
 
 function showDetail() {
